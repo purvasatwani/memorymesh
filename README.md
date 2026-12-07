@@ -1,80 +1,343 @@
-# MemoryMesh X: conflict-aware long-term AI memory (SNH-AI-03)
+# MemoryMesh X — Conflict-Aware Long-Term AI Memory
 
-*An AI that remembers, questions, verifies and evolves its knowledge.*
+**SNH-AI-03**
 
-Most AI memory is **store → retrieve → generate**. MemoryMesh X puts a **decision engine** in front of storage: every new statement is
-parsed, matched to an entity and attribute, compared with what is known, and resolved as
-`CREATE · REPLACE · MODIFY · COEXIST · REJECT · PENDING_VERIFICATION` with a written explanation. History is never deleted.
+*An AI that remembers, questions, verifies, and evolves its knowledge.*
 
-## What was built, and how far it is verified
+MemoryMesh X is an AI memory system designed to solve a major limitation of conventional AI assistants: **they can store and retrieve information, but often struggle to manage changing, contradictory, or outdated facts.**
 
-| Area | Status |
+Instead of simply following a *store → retrieve → generate* approach, MemoryMesh X introduces a decision engine that evaluates every new statement before updating memory.
+
+It identifies entities and attributes, compares new information with existing knowledge, detects conflicts, tracks changes over time, and makes explainable decisions.
+
+Possible decisions include:
+
+- `CREATE` — Store a new fact.
+- `REPLACE` — Replace an outdated fact while preserving its history.
+- `MODIFY` — Correct or corroborate existing information.
+- `COEXIST` — Retain facts that differ because of context.
+- `REJECT` — Reject an unreliable or unsuitable statement.
+- `PENDING_VERIFICATION` — Request human review when a conflict cannot be safely resolved.
+
+**Core principle:** Memory should evolve without silently losing the history of what was previously believed.
+
+---
+
+## 1. Key Features
+
+### Conflict-Aware Memory
+- Detects contradictions between new and existing information.
+- Distinguishes genuine conflicts from context-dependent facts.
+- Supports human verification for uncertain or high-impact changes.
+- Preserves previous versions instead of silently overwriting them.
+
+### Temporal Memory
+- Maintains valid time and transaction time.
+- Supports historical queries about what was true and what the system believed at a particular point.
+- Tracks corrections, replacements, and late-arriving information.
+
+### Entity Resolution and Provenance
+- Identifies entities, attributes, and aliases.
+- Tracks the source of information and its supporting evidence.
+- Maintains confidence scores and decision explanations.
+
+### Explainable Decision Engine
+- Uses deterministic rules to classify incoming information.
+- Records decision logs and audit history.
+- Applies updates atomically through database transactions.
+
+### Security and Data Management
+- JWT-based authentication and role-based access.
+- Organization-level data isolation.
+- Password hashing using bcrypt.
+- File upload validation and public-endpoint rate limiting.
+- Detection of suspicious embedded instructions in submitted information.
+
+### Interactive Dashboard
+The React interface includes pages for:
+- Dashboard
+- Memory Explorer
+- Conflicts
+- Time Machine
+- Knowledge Graph
+- Provenance
+- Memory Gaps
+- Settings
+- Evaluation
+- Add Information and Demo workflows
+
+---
+
+## 2. System Architecture
+
+MemoryMesh X follows a modular architecture in which incoming information passes through extraction, entity resolution, comparison, decision-making, and persistence.
+
+```text
+             USER / CLIENT
+                   |
+                   v
+             REACT FRONTEND
+                   |
+                   v
+             FASTAPI BACKEND
+                   |
+                   v
+          INFORMATION EXTRACTION
+          (Regex-based rules)
+                   |
+                   v
+           ENTITY RESOLUTION
+          (Entities and aliases)
+                   |
+                   v
+          MEMORY COMPARISON
+                   |
+                   v
+          DECISION ENGINE
+                   |
+        +----------+----------+
+        |          |          |
+        v          v          v
+      CREATE    MODIFY     REPLACE
+        |          |          |
+        +----------+----------+
+                   |
+          CONFLICT HANDLING
+                   |
+          HUMAN VERIFICATION
+             IF REQUIRED
+                   |
+                   v
+          DATABASE TRANSACTION
+                   |
+        +----------+----------+
+        |          |          |
+        v          v          v
+     MEMORY     PROVENANCE   AUDIT
+     HISTORY      LOGS       LOGS
+        |
+        v
+   DASHBOARD / TIME MACHINE /
+   KNOWLEDGE GRAPH / EVALUATION
+```
+
+---
+
+## 3. Technology Stack
+
+| Layer | Technologies |
 |---|---|
-| FastAPI backend, 14-table schema, Alembic migration | Built. **Tested on SQLite and on a real PostgreSQL 16** (migration + 19 API tests pass on both) |
-| Decision engine, conflict classes, bitemporal history, provenance, confidence, graph, impact, gaps, injection detection, lifecycle/forgetting | Built and covered by tests + 11 demo scenarios |
-| React/TS/Tailwind UI (all 9 requested pages + Add information, Demo, Evaluation) | Built; type-checked, production-built, and driven end-to-end in headless Chromium (demo session → run scenarios → every page) |
-| Evaluation harness | Real measured numbers in `backend/evaluation/report.json` (see caveats below) |
-| **Public deployment (Vercel / Render / Neon)** | **NOT done.** It needs your accounts. Config is ready; follow `docs/DEPLOYMENT.md` |
-| Docker build / docker-compose | Files written, **not executed** (no Docker in the build sandbox) |
-| LLM extraction (Anthropic) | Code path exists, **untested** (no API key). Default is deterministic rules and the UI says so |
-| Sentence-Transformers | Optional switch; **default is a lexical hashing embedder**, not a neural model |
+| Frontend | React, TypeScript, Tailwind CSS |
+| Backend | Python, FastAPI |
+| Database | SQLite, PostgreSQL |
+| Database migrations | Alembic |
+| Authentication | JWT, bcrypt |
+| Graph processing | NetworkX |
+| Testing | Pytest |
+| Development tools | Git, GitHub, npm |
 
-## Run locally
+**Memory and extraction approach:** The default extraction system uses deterministic regex-based rules. A lexical hashing embedder is used by default; Sentence-Transformers is an optional alternative. Anthropic-based LLM extraction is an available code path but has not been verified with a live API key.
+
+---
+
+## 4. How the Decision Engine Works
+
+Every incoming statement passes through the following stages:
+
+1. **Extract:** Identify the entity, attribute, value, context, and relevant dates.
+2. **Resolve:** Match the extracted entity with existing entities and aliases.
+3. **Compare:** Compare the new information with existing memories in the same context.
+4. **Classify:** Determine whether the information is new, repeated, corrected, contradictory, or context-dependent.
+5. **Decide:** Select an appropriate action such as CREATE, REPLACE, MODIFY, COEXIST, REJECT, or PENDING_VERIFICATION.
+6. **Persist:** Apply the decision in a database transaction and record the relevant history, provenance, and audit information.
+
+### Example
+
+Suppose the system stores:
+
+`User works at Company A.`
+
+Later, it receives:
+
+`User has moved to Company B.`
+
+The decision engine checks whether this is an explicit update. If the old value matches the existing memory, it can replace the current fact while preserving Company A as historical information.
+
+If it receives:
+
+`User works remotely on Mondays.`
+
+This does not necessarily contradict the original fact. The system can retain both statements because they describe different attributes or contexts.
+
+---
+
+## 5. Temporal Memory and Confidence
+
+### Bitemporal Data Model
+
+MemoryMesh X maintains two different timelines:
+
+- **Valid time:** When a fact was true in the real world.
+- **Transaction time:** When the system recorded or accepted that fact.
+
+This enables two types of historical questions:
+
+- What was actually true on a particular date?
+- What did the system believe on that date?
+
+### Confidence Scoring
+
+The system calculates an explainable heuristic confidence score using:
+
+`Confidence = 100 × (0.35 × Source + 0.25 × Evidence + 0.10 × Recency + 0.15 × Corroboration + 0.15 × Completeness) − Contradiction Penalty`
+
+This is a heuristic score, **not a statistically calibrated probability**. Parsing confidence is maintained separately, and changes are recorded with their component-level explanations.
+
+---
+
+## 6. Evaluation and Testing
+
+The project includes an evaluation harness and a generated report:
+
+`backend/evaluation/report.json`
+
+The evaluation covers areas including:
+
+- Entity extraction
+- Duplicate detection
+- Contradiction detection
+- Decision accuracy
+- Temporal retrieval
+- Provenance tracking
+- Demo scenarios
+
+The evaluation report includes measured results from the project's test cases.
+
+**Evaluation limitations:**
+- The labelled dataset is small, with approximately 15–27 cases per metric.
+- The test cases were created by the developers alongside the system's rules.
+- Results should be interpreted as regression evidence, not as an independent benchmark of real-world accuracy.
+- Latency measurements were collected in-process using SQLite and are not production performance figures.
+- Confidence calibration is not claimed.
+
+The project also includes backend tests, database migrations, and a frontend build and testing workflow. Refer to the project test results and deployment documentation for the exact verification status of each environment.
+
+---
+
+## 7. Project Status
+
+| Component | Status |
+|---|---|
+| FastAPI backend | Implemented |
+| Database schema and Alembic migration | Implemented |
+| Conflict-aware decision engine | Implemented |
+| Bitemporal memory and provenance | Implemented |
+| Authentication and organization isolation | Implemented |
+| React frontend | Implemented |
+| Evaluation harness | Implemented |
+| Docker configuration | Written; Docker execution not verified |
+| Anthropic LLM extraction | Code path exists; live API execution not verified |
+| Public cloud deployment | Not yet completed |
+
+**Important:** The application is not publicly deployed yet. Deployment configuration and instructions are provided in `docs/DEPLOYMENT.md`.
+
+---
+
+## 8. Running the Project Locally
+
+### Prerequisites
+- Python 3.12 or compatible version
+- Node.js and npm
+- Git
+
+### Backend Setup
+
+Open a terminal:
 
 ```bash
-# backend (SQLite by default)
-cd backend && pip install -r requirements.txt
-uvicorn app.main:app --reload            # http://localhost:8000  (Swagger: /api/docs)
-
-# frontend dev server (proxies /api to :8000)
-cd frontend && npm install && npm run dev   # http://localhost:5173
-# or build once and let the API serve it: npm run build  -> open http://localhost:8000
+cd backend
+pip install -r requirements.txt
+uvicorn app.main:app --reload
 ```
-Click **Try the demo** on the login page: it creates an isolated sandbox org with sample data.
+
+Backend: `http://localhost:8000`
+
+API documentation: `http://localhost:8000/api/docs`
+
+### Frontend Setup
+
+Open a second terminal:
 
 ```bash
-cd backend && pytest -q                          # 19 tests
-python -m evaluation.run_eval                    # regenerates evaluation/report.json
-docker compose up --build                        # Postgres + app (untested in the build sandbox)
+cd frontend
+npm install
+npm run dev
 ```
 
-## How decisions are made (all rule-based, reproducible)
+Frontend: `http://localhost:5173`
 
-1. **Extract** (`services/extraction.py`): ordered regex rules → entity, attribute, value, old value, context (scope / permanent-temporary / remote / speaker role), dates. Missing fields stay `unknown`. A date without a year gets a **flagged** assumed year.
-2. **Resolve entity + attribute** (`entities.py`): canonical keys, aliases, order-insensitive tokens; no fuzzy merging of `Server A`/`Server B`.
-3. **Compare** with existing memories in the same *lineage* (entity + attribute + context). Different context (permanent vs temporary, remote, scope, perspective) ⇒ **COEXIST**, not contradiction.
-4. **Decide** (`services/pipeline.py`):
-   - same fact again → `MODIFY / CORROBORATE` (no duplicate row, confidence rises, source added)
-   - explicit update ("migrated", "relocated") whose stated old value matches → `REPLACE` (old row becomes historical)
-   - explicit correction → `MODIFY / CORRECT` (wrong belief kept, marked *corrected*)
-   - older fact arriving late → `COEXIST / BACKFILL_HISTORICAL` (no overlap in valid time)
-   - plain contradiction, comparable trust → `PENDING_VERIFICATION` (human review)
-   - weak anonymous source vs strong memory → `REJECT` (kept only for audit)
-   - sensitive attribute from untrusted source, embedded instructions, or high-impact change (e.g. "discontinued" with medium+ impact) → `PENDING_VERIFICATION`
-5. **Apply atomically** (single DB transaction), write version rows, conflicts, decision log, audit log, refresh confidence.
+The frontend development server proxies API requests to the backend.
 
-**Confidence (0–100)** = `100·(0.35·source + 0.25·evidence + 0.10·recency + 0.15·corroboration + 0.15·completeness) − contradiction_penalty`.
-It is an explainable **heuristic, not a calibrated probability**; parse confidence is stored separately; every change is logged with the component deltas.
+### Run Tests and Evaluation
 
-**Bitemporal model**: valid time (`valid_from/valid_to`) and transaction time (`recorded_at/accepted_at/superseded_at/valid_to_history`).
-The Time Machine answers both *"what was true on 1 March"* and *"what did we believe on 1 March"*.
+From the backend directory:
 
-**Security**: JWT auth, bcrypt, roles (admin/analyst/viewer), org isolation on every query (cross-org access returns 404), upload whitelist + size + magic-byte checks (parsed in memory), rate limiting on public endpoints, consistent error envelope, no secrets in code, injection rules INJ-001…007 (instructions in data are flagged, never executed, and force review).
+```bash
+pytest -q
+python -m evaluation.run_eval
+```
 
-## Evaluation: read the caveats
+The evaluation command regenerates:
 
-`backend/evaluation/report.json` (also shown on the Evaluation page) is produced by running the real engine on a labelled set.
-**The labelled set is small (~15–27 cases per metric) and was written by the developers alongside the rules**, so treat it as regression evidence, not an
-independent benchmark; real-world accuracy will be lower. During evaluation it exposed two real bugs (a fuzzy matcher treated `Project X`/`Project Y` as duplicates; corrections lost
-their start time), which were fixed; a city-alias table (Bangalore↔Bengaluru) was added after a hard case failed. Confidence calibration is **not claimed**.
-Latency numbers are in-process on SQLite, not production figures.
+`backend/evaluation/report.json`
 
-## Known limitations 
-- Extraction handles the sentence shapes in `extraction.py` (≈30 patterns); free-form prose needs the optional LLM path (untested) or new rules.
-- Entity names must look like `Server A`, `Project X`, `Priya Nair`, `Remote Work Policy`; pronouns/coreference are not resolved.
-- Conflicts between two *pending* claims are not linked to each other.
-- `pgvector` is not used: similarity is computed on demand, nothing is persisted, so deletion leaves no stale index.
-- Graph uses NetworkX behind a `GraphStore` interface; a Neo4j implementation is **not** written.
-- Public registration is open (rate-limited); demo sandboxes are purged after 24 h.
+### Docker
 
-Docs: `docs/ARCHITECTURE.md` · `docs/DEPLOYMENT.md` (step-by-step + checklist) · `docs/VIVA.md` (module-by-module explanation).
+The project includes Docker configuration. To try it in an environment with Docker installed:
+
+```bash
+docker compose up --build
+```
+
+Docker execution has not yet been verified in the original build environment.
+
+---
+
+## 9. Known Limitations
+
+- Information extraction currently supports specific sentence patterns through approximately 30 regex rules.
+- Pronoun resolution and general coreference resolution are not implemented.
+- The optional LLM extraction path has not been verified with a live API key.
+- Conflicts between two pending claims are not linked to each other.
+- The default embedding method is lexical hashing rather than a neural embedding model.
+- `pgvector` is not currently used.
+- The knowledge graph uses NetworkX; a Neo4j implementation is not included.
+- Evaluation results are based on a small developer-created labelled dataset.
+
+These limitations define the current scope and provide clear directions for future development.
+
+---
+
+## 10. Future Enhancements
+
+- Integrate and validate LLM-based information extraction.
+- Add pronoun and coreference resolution.
+- Expand evaluation using larger, independently labelled datasets.
+- Integrate persistent vector search for semantic retrieval.
+- Add a Neo4j-backed graph implementation.
+- Improve production deployment, monitoring, and scalability.
+- Strengthen automated testing across deployment environments.
+
+---
+
+## 11. Documentation
+
+Additional project documentation:
+
+- `docs/ARCHITECTURE.md` — System architecture and design.
+- `docs/DEPLOYMENT.md` — Deployment instructions and checklist.
+- `docs/VIVA.md` — Module-wise project explanation.
+
+---
+
+**MemoryMesh X — Building AI memory that does more than remember: it verifies, explains, and evolves.**

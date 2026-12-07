@@ -1,0 +1,17 @@
+services:
+  db:
+    image: postgres:16
+    environment: { POSTGRES_USER: mm, POSTGRES_PASSWORD: mm, POSTGRES_DB: mm }
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U mm"], interval: 5s, retries: 10 }
+  app:
+    build: .
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      ENVIRONMENT: production
+      DATABASE_URL: postgresql://mm:mm@db:5432/mm
+      JWT_SECRET: ${JWT_SECRET:-local-dev-secret-change-me-please}
+      CORS_ORIGINS: http://localhost:8000
+      AUTO_CREATE_TABLES: "false"
+    ports: ["8000:8000"]
+volumes: { pgdata: {} }

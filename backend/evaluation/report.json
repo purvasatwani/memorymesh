@@ -1,0 +1,152 @@
+{
+  "generated_at": "2026-12-06T12:03:53.930092",
+  "environment": {
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "database": "SQLite in-memory"
+  },
+  "metrics": {
+    "entity_extraction_accuracy": {
+      "memorymesh_rules": 1.0,
+      "n": 27,
+      "baseline_store_retrieve": "n/a (stores raw text, no extraction)"
+    },
+    "duplicate_detection": {
+      "memorymesh": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 8,
+        "fp": 0,
+        "fn": 0
+      },
+      "baseline_exact_text_match": {
+        "precision": 1.0,
+        "recall": 0.125,
+        "f1": 0.222,
+        "tp": 1,
+        "fp": 0,
+        "fn": 7
+      },
+      "n": 15
+    },
+    "contradiction_detection": {
+      "memorymesh": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 5,
+        "fp": 0,
+        "fn": 0
+      },
+      "baseline_store_retrieve": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 5
+      },
+      "baseline_naive_value_clash": {
+        "precision": 0.5,
+        "recall": 1.0,
+        "f1": 0.667,
+        "tp": 5,
+        "fp": 5,
+        "fn": 0
+      },
+      "n": 14,
+      "definition": "positive = needs human adjudication (PENDING_VERIFICATION or REJECT); explicit updates, corrections, context/perspective differences and multi-valued attributes are negatives"
+    },
+    "correct_memory_decision_rate": {
+      "memorymesh": 1.0,
+      "baseline_always_append": 0.333,
+      "n": 18
+    },
+    "demo_scenarios_passed": {
+      "passed": 11,
+      "total": 11
+    },
+    "temporal_retrieval_accuracy": {
+      "memorymesh": 1.0,
+      "baseline_latest_value": 0.364,
+      "n": 11
+    },
+    "provenance_completeness": {
+      "memorymesh": 1.0,
+      "n": 34,
+      "baseline_store_retrieve": "raw text only; no structured provenance"
+    },
+    "confidence_calibration": {
+      "status": "not claimed",
+      "note": "Scores are an explainable heuristic, not probabilities; no calibration was measured."
+    },
+    "knowledge_graph_consistency": {
+      "ok": true,
+      "issues": [],
+      "nodes": 72,
+      "edges": 68
+    },
+    "impact_analysis_correctness": {
+      "confirmed": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 5,
+        "fp": 0,
+        "fn": 0
+      },
+      "potential": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "severity": "critical",
+      "n_expected": 7,
+      "baseline_store_retrieve": "no dependency model: 0 confirmed dependents found"
+    },
+    "api_response_time_ms": {
+      "GET /api/health": {
+        "p50": 5.5,
+        "p95": 6.5,
+        "n": 25
+      },
+      "GET /api/memories": {
+        "p50": 13.4,
+        "p95": 16.0,
+        "n": 25
+      },
+      "GET /api/graph": {
+        "p50": 10.5,
+        "p95": 14.6,
+        "n": 25
+      },
+      "POST /api/query": {
+        "p50": 14.7,
+        "p95": 19.3,
+        "n": 25
+      },
+      "POST /api/conflicts/detect": {
+        "p50": 25.6,
+        "p95": 34.3,
+        "n": 25
+      },
+      "GET /api/timemachine/snapshot": {
+        "p50": 17.7,
+        "p95": 20.5,
+        "n": 25
+      },
+      "_note": "Measured in-process (FastAPI TestClient, SQLite, hashing embeddings, single machine). Not production latency."
+    }
+  },
+  "failures": [],
+  "caveats": [
+    "Small hand-labelled set written by the developers alongside the rules; treat as regression/demo evidence, not an independent benchmark.",
+    "Baselines are simple comparison implementations: store-and-retrieve (no logic), exact-text duplicate match, naive different-value clash, latest-value retrieval.",
+    "Extraction is rule-based; LLM extraction was NOT evaluated (no API key used).",
+    "Latency is measured in-process on the build machine, not on the deployed service."
+  ]
+}

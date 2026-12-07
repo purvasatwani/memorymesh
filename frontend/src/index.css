@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root[data-theme="dark"] {
+  --bg: #0a0f24; --surface: #111a3a; --surface2: #18234d; --line: #28356b; --ink: #e9edfc; --mute: #9aa6cf;
+  --violet: #9686ff; --sky: #62a4ff; --ok: #44d6a3; --warn: #f4b94d; --bad: #f46b80;
+}
+:root[data-theme="light"] {
+  --bg: #f3f5fc; --surface: #ffffff; --surface2: #eceffa; --line: #d5dcf1; --ink: #121733; --mute: #566090;
+  --violet: #5b45e0; --sky: #1f6fe0; --ok: #0e8f66; --warn: #a86a00; --bad: #c8243f;
+}
+html, body, #root { height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: "Public Sans", system-ui, sans-serif; font-size: 14px; line-height: 1.5; }
+:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.num { font-variant-numeric: tabular-nums; }
+.scroll-thin::-webkit-scrollbar { height: 8px; width: 8px; }
+.scroll-thin::-webkit-scrollbar-thumb { background: var(--line); border-radius: 8px; }

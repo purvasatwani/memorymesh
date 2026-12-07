@@ -69,7 +69,7 @@ independent benchmark; real-world accuracy will be lower. During evaluation it e
 their start time), which were fixed; a city-alias table (Bangalore↔Bengaluru) was added after a hard case failed. Confidence calibration is **not claimed**.
 Latency numbers are in-process on SQLite, not production figures.
 
-## Known limitations (be upfront with judges)
+## Known limitations 
 - Extraction handles the sentence shapes in `extraction.py` (≈30 patterns); free-form prose needs the optional LLM path (untested) or new rules.
 - Entity names must look like `Server A`, `Project X`, `Priya Nair`, `Remote Work Policy`; pronouns/coreference are not resolved.
 - Conflicts between two *pending* claims are not linked to each other.
